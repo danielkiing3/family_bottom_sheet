@@ -71,13 +71,16 @@ sealed class FamilyPresentationStyle {
 
 /// Which edge stays still as a floating sheet resizes between pages.
 enum FamilyAnchor {
-  /// The header stays still and it grows and shrinks downward.
+  /// The header stays still as it grows downward, sliding up only as far as a
+  /// taller page needs. It never rests above the middle, so it settles back
+  /// there as it gets shorter.
   top,
 
   /// It grows and shrinks around its middle.
   center,
 
-  /// The bottom edge stays still.
+  /// The bottom edge stays still as it grows upward, sliding down only as far
+  /// as a taller page needs. It never rests below the middle.
   bottom,
 }
 

@@ -1,7 +1,7 @@
 import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
 
-/// How something in the package moves: a spring, or a fixed-length curve.
+/// How something in the package moves
 ///
 /// ```dart
 /// motion: const FamilyMotion.spring(duration: Duration(milliseconds: 350)),
@@ -11,9 +11,7 @@ sealed class FamilyMotion {
   const FamilyMotion();
 
   /// A spring described the way iOS describes them. [duration] is roughly how
-  /// long it takes to settle, and [bounce] how much it overshoots: 0 for none,
-  /// up to 1. Overshoot is clipped where the value can't go past its end, e.g.
-  /// a sheet can't rise above fully open.
+  /// long it takes to settle, and [bounce] how much it overshoot
   const factory FamilyMotion.spring({Duration duration, double bounce}) =
       SpringFamilyMotion;
 

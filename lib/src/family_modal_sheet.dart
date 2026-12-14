@@ -5,6 +5,7 @@ import 'page_stack/family_page_stack.dart';
 import 'page_stack/family_page_transitions.dart';
 import 'presentation/family_presentation.dart';
 import 'presentation/family_presentation_style.dart';
+import 'presentation/family_stack_style.dart';
 import 'presentation/family_modal_route.dart';
 import 'theme/family_sheet_theme.dart';
 
@@ -51,6 +52,9 @@ abstract final class FamilyModalSheet {
   ///   tapping it closes the sheet.
   /// - `useRootNavigator`: whether to show the sheet over every nested
   ///   navigator. Defaults to false.
+  /// - `stackStyle` / `barrierDismiss`: how sheets pushed with
+  ///   [FamilyPushStyle.stacked] look behind the front one, and whether
+  ///   tapping outside closes only the front sheet or all of them.
   ///
   /// Returns the value the sheet is popped with.
   static Future<T?> show<T>({
@@ -67,6 +71,8 @@ abstract final class FamilyModalSheet {
     RouteSettings? routeSettings,
     Offset? anchorPoint,
     String? semanticsLabel,
+    FamilyStackStyle? stackStyle,
+    FamilyBarrierDismiss? barrierDismiss,
   }) {
     final theme = FamilySheetTheme.maybeOf(context);
     final resolvedSurface = surfaceBuilder ?? theme?.surfaceBuilder;
@@ -100,6 +106,9 @@ abstract final class FamilyModalSheet {
         isDismissible: resolvedDismissible,
         anchorPoint: anchorPoint,
         semanticsLabel: semanticsLabel,
+        stackStyle: stackStyle ?? theme?.stackStyle ?? const FamilyStackStyle(),
+        barrierDismiss:
+            barrierDismiss ?? theme?.barrierDismiss ?? FamilyBarrierDismiss.top,
         settings: routeSettings,
       ),
     );

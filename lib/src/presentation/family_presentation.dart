@@ -2,6 +2,12 @@ import 'package:flutter/widgets.dart';
 
 /// Wraps the [FamilyPageStack] in your own surface: background, shape,
 /// padding, drag handle, shadow. [child] is the page stack.
+///
+/// Size the surface to [child] and pass on the constraints it's given. When a
+/// tall sheet sits behind a shorter one, its [child] reports itself shorter so
+/// only the top peeks out, and a surface that forces a height of its own keeps
+/// the sheet from shrinking. Padding, decoration, clipping and
+/// [IntrinsicHeight] all work.
 typedef FamilySurfaceBuilder = Widget Function(
   BuildContext context,
   Widget child,
@@ -70,9 +76,11 @@ Widget buildFamilyBarrier({
   required bool dismissible,
   required String? semanticsLabel,
   required Curve curve,
+  VoidCallback? onDismiss,
 }) {
   void dismiss() {
-    if (route.isCurrent) route.navigator?.pop();
+    if (!route.isCurrent) return;
+    onDismiss != null ? onDismiss() : route.navigator?.pop();
   }
 
   final color = barrierColor;

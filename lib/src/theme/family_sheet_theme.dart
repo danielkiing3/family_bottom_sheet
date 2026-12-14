@@ -4,6 +4,7 @@ import '../motion/family_motion.dart';
 import '../page_stack/family_page_transitions.dart';
 import '../presentation/family_presentation.dart';
 import '../presentation/family_presentation_style.dart';
+import '../presentation/family_stack_style.dart';
 
 /// Defaults for every [FamilyModalSheet.show] below a [FamilySheetTheme].
 /// Anything passed to `show` itself wins.
@@ -16,6 +17,8 @@ class FamilySheetThemeData {
     this.pageMotion,
     this.barrierColor,
     this.isDismissible,
+    this.stackStyle,
+    this.barrierDismiss,
   });
 
   /// How sheets are presented
@@ -34,6 +37,12 @@ class FamilySheetThemeData {
   final Color? barrierColor;
   final bool? isDismissible;
 
+  /// How stacked sheets look behind the one in front.
+  final FamilyStackStyle? stackStyle;
+
+  /// What tapping outside closes when sheets are stacked.
+  final FamilyBarrierDismiss? barrierDismiss;
+
   FamilySheetThemeData copyWith({
     FamilyPresentationStyle? presentation,
     FamilySurfaceBuilder? surfaceBuilder,
@@ -41,6 +50,8 @@ class FamilySheetThemeData {
     FamilyMotion? pageMotion,
     Color? barrierColor,
     bool? isDismissible,
+    FamilyStackStyle? stackStyle,
+    FamilyBarrierDismiss? barrierDismiss,
   }) {
     return FamilySheetThemeData(
       presentation: presentation ?? this.presentation,
@@ -50,6 +61,8 @@ class FamilySheetThemeData {
       pageMotion: pageMotion ?? this.pageMotion,
       barrierColor: barrierColor ?? this.barrierColor,
       isDismissible: isDismissible ?? this.isDismissible,
+      stackStyle: stackStyle ?? this.stackStyle,
+      barrierDismiss: barrierDismiss ?? this.barrierDismiss,
     );
   }
 
@@ -61,7 +74,9 @@ class FamilySheetThemeData {
       other.pageTransitionBuilder == pageTransitionBuilder &&
       other.pageMotion == pageMotion &&
       other.barrierColor == barrierColor &&
-      other.isDismissible == isDismissible;
+      other.isDismissible == isDismissible &&
+      other.stackStyle == stackStyle &&
+      other.barrierDismiss == barrierDismiss;
 
   @override
   int get hashCode => Object.hash(
@@ -71,6 +86,8 @@ class FamilySheetThemeData {
         pageMotion,
         barrierColor,
         isDismissible,
+        stackStyle,
+        barrierDismiss,
       );
 }
 
