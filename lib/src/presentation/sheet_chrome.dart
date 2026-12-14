@@ -7,19 +7,27 @@ const double _closeProgressThreshold = 0.5;
 const double _overdragExtent = 300.0;
 const double _overdragStiffness = 0.55;
 
-/// Slides the surface up from the bottom to rest docked against the bottom edge
-/// or floating in the middle, and handles dragging it closed and the rubber
-/// band
+/// Slides sheets up from the bottom to rest docked against the bottom edge or
+/// floating in the middle, stacks them with the ones behind peeking out, and
+/// handles dragging the front one closed and the rubber band.
 class _SheetChrome<T> extends StatefulWidget {
   const _SheetChrome({
     required this.route,
     required this.style,
-    required this.child,
+    required this.routeProgress,
+    required this.sheets,
+    required this.frontIndex,
   });
 
   final FamilyModalRoute<T> route;
   final FamilySheetStyle style;
-  final Widget child;
+
+  final double routeProgress;
+
+  final List<_SheetView> sheets;
+
+  /// Index of the front most sheet
+  final int frontIndex;
 
   @override
   State<_SheetChrome<T>> createState() => _SheetChromeState<T>();
@@ -27,14 +35,10 @@ class _SheetChrome<T> extends StatefulWidget {
 
 class _SheetChromeState<T> extends State<_SheetChrome<T>>
     with SingleTickerProviderStateMixin {
-  // The sheet's travel distance, set by the layout.
-  final _SheetMetrics _metrics = _SheetMetrics();
+  /// Reaches [_RenderSheetStack], which keeps each sheet's travel.
+  final GlobalKey _stackKey = GlobalKey();
 
-  // Where a floating sheet's anchored edge sits.
-  final _AnchorMemory _anchorMemory = _AnchorMemory();
-
-  /// How far, in pixels, the sheet is stretched past where it can go:
-  /// positive above fully open, negative below it while it can't close.
+  /// How far, in pixels, the sheet is stretched past where it can go.
   late final AnimationController _overdrag = AnimationController.unbounded(
     vsync: this,
   );
@@ -44,9 +48,15 @@ class _SheetChromeState<T> extends State<_SheetChrome<T>>
 
   FamilyModalRoute<T> get _route => widget.route;
 
-  AnimationController get _controller => _route._routeController!;
+  _SheetEntry get _front => widget.sheets.elementAt(widget.frontIndex).entry;
 
-  double get _travel => _metrics.travel;
+  AnimationController get _controller =>
+      _front.controller ?? _route._routeController!;
+
+  double get _travel {
+    final stack = _stackKey.currentContext?.findRenderObject();
+    return stack is _RenderSheetStack ? stack.travelOf(widget.frontIndex) : 1;
+  }
 
   bool get _dismissUnderway => _controller.status == AnimationStatus.reverse;
 
@@ -131,7 +141,7 @@ class _SheetChromeState<T> extends State<_SheetChrome<T>>
                 velocity > -_minFlingVelocity));
 
     if (isClosing) {
-      _route.popWithVelocity(progressVelocity);
+      _route._closeSheet(_front, null, velocity: progressVelocity);
     } else {
       _controller.animateWithMotion(
         _route.motion,
@@ -164,6 +174,16 @@ class _SheetChromeState<T> extends State<_SheetChrome<T>>
     if (_isUserGesture) {
       _isUserGesture = false;
       _route.navigator?.didStopUserGesture();
+    }
+  }
+
+  @override
+  void didUpdateWidget(_SheetChrome<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.frontIndex != widget.frontIndex) {
+      _overdrag.stop();
+      _overdrag.value = 0;
+      _rawOverdrag = 0;
     }
   }
 
@@ -211,9 +231,6 @@ class _SheetChromeState<T> extends State<_SheetChrome<T>>
         style.useSafeArea ? MediaQuery.paddingOf(context) : EdgeInsets.zero;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
 
-    // The area the sheet may rest in. A docked sheet keeps below the status
-    // bar and above the keyboard, and leaves the bottom inset to its surface.
-    // A floating sheet keeps its inset padding from every edge.
     final area = switch (placement) {
       FamilyDockedPlacement() =>
         EdgeInsets.only(top: safe.top, bottom: keyboard),
@@ -226,122 +243,63 @@ class _SheetChromeState<T> extends State<_SheetChrome<T>>
           ),
     };
     final floating = placement is FamilyFloatingPlacement;
+    final sheets = widget.sheets;
+    final stackStyle = _route.stackStyle;
 
-    // The sheet is moved clear of the system insets and the keyboard here, so
-    // its pages don't make room for them again.
-    final sheet = MediaQuery.removeViewInsets(
-      context: context,
-      removeBottom: true,
-      child: MediaQuery.removePadding(
-        context: context,
-        removeTop: true,
-        removeLeft: floating,
-        removeRight: floating,
-        removeBottom: floating,
-        child: widget.child,
-      ),
-    );
+    // The sheets are moved clear of the system insets and the keyboard here, so
+    // their pages don't make room for them again.
+    Widget unpadded(Widget child) => MediaQuery.removeViewInsets(
+          context: context,
+          removeBottom: true,
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            removeLeft: floating,
+            removeRight: floating,
+            removeBottom: floating,
+            child: child,
+          ),
+        );
 
     return AnimatedBuilder(
-      animation: Listenable.merge([_route.animation, _overdrag]),
-      builder: (context, child) => Semantics(
+      animation: _overdrag,
+      builder: (context, _) => Semantics(
         scopesRoute: true,
         namesRoute: true,
         label: _route.semanticsLabel,
         explicitChildNodes: true,
         child: ClipRect(
-          child: CustomSingleChildLayout(
-            delegate: _SheetLayoutDelegate(
-              progress: _route.animation!.value,
+          child: _withDragToDismiss(
+            _SheetStack(
+              key: _stackKey,
+              routeProgress: widget.routeProgress,
+              progress: [for (final sheet in sheets) sheet.progress],
+              frontIndex: widget.frontIndex,
               overdrag: _overdrag.value,
+              peek: stackStyle.peek,
               maxHeightFactor: style.maxHeightFactor,
               placement: placement,
               area: area,
-              anchorMemory: _anchorMemory,
-              metrics: _metrics,
+              keyboardShrinksArea: keyboard > safe.bottom,
+              entries: [for (final sheet in sheets) sheet.entry],
+              children: [
+                for (final (index, sheet) in sheets.indexed)
+                  KeyedSubtree(
+                    key: ObjectKey(sheet.entry),
+                    child: _StackLayer(
+                      depth: _depthOf(index, sheets),
+                      isFront: index == widget.frontIndex,
+                      style: stackStyle,
+                      child: unpadded(sheet.child),
+                    ),
+                  ),
+              ],
             ),
-            child: _withDragToDismiss(child!),
           ),
         ),
       ),
-      child: sheet,
     );
   }
-}
-
-class _SheetMetrics {
-  /// Pixels between fully closed and fully open.
-  double travel = 1;
-}
-
-/// Positions the sheet inside [area].
-///
-/// Across, the sheet is centred. Down, it rests against the bottom edge when
-/// docked, or where its anchor puts it when floating.
-///
-/// [progress] moves it from just below the screen (0) to that resting spot
-/// (1), and [overdrag] stretches it past.
-class _SheetLayoutDelegate extends SingleChildLayoutDelegate {
-  const _SheetLayoutDelegate({
-    required this.progress,
-    required this.overdrag,
-    required this.maxHeightFactor,
-    required this.placement,
-    required this.area,
-    required this.anchorMemory,
-    required this.metrics,
-  });
-
-  final double progress;
-  final double overdrag;
-  final double maxHeightFactor;
-  final FamilySheetPlacement placement;
-  final EdgeInsets area;
-  final _AnchorMemory anchorMemory;
-  final _SheetMetrics metrics;
-
-  @override
-  BoxConstraints getConstraintsForChild(BoxConstraints available) {
-    final areaWidth = math.max(0.0, available.maxWidth - area.horizontal);
-    final areaHeight = math.max(0.0, available.maxHeight - area.vertical);
-    final width = math.min(areaWidth, placement.maxWidth);
-    return BoxConstraints(
-      minWidth: width,
-      maxWidth: width,
-      maxHeight: areaHeight * maxHeightFactor,
-    );
-  }
-
-  @override
-  Offset getPositionForChild(Size size, Size childSize) {
-    final areaSize = area.deflateSize(size);
-    final x = area.left + (areaSize.width - childSize.width) / 2;
-
-    final resting = switch (placement) {
-      FamilyDockedPlacement() => size.height - area.bottom - childSize.height,
-      FamilyFloatingPlacement(:final anchor) => area.top +
-          _anchoredOffset(
-            room: areaSize.height - childSize.height,
-            areaHeight: areaSize.height,
-            width: size.width,
-            anchor: anchor,
-            memory: anchorMemory,
-          ),
-    };
-
-    final closed = size.height;
-    metrics.travel = math.max(closed - resting, 1);
-    final y = closed + (resting - closed) * progress - overdrag;
-    return Offset(x, y);
-  }
-
-  @override
-  bool shouldRelayout(_SheetLayoutDelegate oldDelegate) =>
-      progress != oldDelegate.progress ||
-      overdrag != oldDelegate.overdrag ||
-      maxHeightFactor != oldDelegate.maxHeightFactor ||
-      placement != oldDelegate.placement ||
-      area != oldDelegate.area;
 }
 
 class _VerticalDragDetector extends StatelessWidget {
@@ -380,43 +338,41 @@ class _VerticalDragDetector extends StatelessWidget {
   }
 }
 
-/// Where an anchored edge sits, as a distance from its own side of the
-/// available area, and the screen width and area height it was decided for.
-/// Kept by a floating sheet so the edge stays put between pages.
+/// What a floating sheet remembers so its anchored edge stays still between
+/// pages: the gap to that edge, and the screen width it was chosen for.
 class _AnchorMemory {
   double? width;
-  double? areaHeight;
-  double? gap;
+  double? gapToAnchor;
 }
 
-/// How far down a box with [room] to spare sits, so the edge [anchor] names
-/// stays still between pages.
+/// How far down the area a sheet with [room] to spare sits, so the edge
+/// [anchor] names stays still between pages.
 double _anchoredOffset({
   required double room,
-  required double areaHeight,
   required double width,
   required FamilyAnchor anchor,
+  required bool keyboardShrinksArea,
   required _AnchorMemory memory,
 }) {
   final spare = math.max(room, 0.0);
+  final centred = spare / 2;
 
-  // A new width (rotation, a resized window) starts over from the centre.
-  // A new height alone (the keyboard) keeps the anchor.
+  // A new width (rotating, resizing sideways) makes the old position
+  // meaningless.
   if (memory.width != width) {
     memory
       ..width = width
-      ..areaHeight = areaHeight
-      ..gap = spare / 2;
+      ..gapToAnchor = centred;
   }
 
-  // Slide only as far as needed. A taller page keeps the slide; a shorter
-  // area, e.g. the keyboard, doesn't, so the sheet returns when it's gone.
-  final gap = (memory.gap ?? spare / 2).clamp(0.0, spare);
-  if (memory.areaHeight == areaHeight) memory.gap = gap;
+  final gapToAnchor = (memory.gapToAnchor ?? centred).clamp(centred, spare);
+
+  // The keyboard is temporary, so don't remember where it pushed the sheet.
+  if (!keyboardShrinksArea) memory.gapToAnchor = gapToAnchor;
 
   return switch (anchor) {
-    FamilyAnchor.top => gap,
-    FamilyAnchor.center => spare / 2,
-    FamilyAnchor.bottom => spare - gap,
+    FamilyAnchor.top => gapToAnchor,
+    FamilyAnchor.center => centred,
+    FamilyAnchor.bottom => spare - gapToAnchor,
   };
 }

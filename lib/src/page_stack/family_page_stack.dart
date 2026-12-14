@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../motion/family_motion.dart';
 import 'family_page_transitions.dart';
+import 'family_stack_host.dart';
 import 'page_stack_layout.dart';
 
 const FamilyMotion _defaultMotion = FamilyMotion.spring(
@@ -29,6 +30,7 @@ class FamilyPageStack extends StatefulWidget {
     this.transitionBuilder,
     this.motion,
     this.canUserPop,
+    this.handlesBack = true,
     this.alignment = Alignment.topCenter,
     this.clipBehavior = Clip.hardEdge,
   });
@@ -50,6 +52,10 @@ class FamilyPageStack extends StatefulWidget {
   /// Whether the system back gesture may pop a page right now. Read each time
   /// back is used. When it returns false, back does nothing.
   final ValueGetter<bool>? canUserPop;
+
+  /// Whether this stack answers the system back gesture. A host showing
+  /// several stacks turns it off on all but the one in front.
+  final bool handlesBack;
 
   /// Where a page sits when it is smaller than the stack mid-transition.
   final AlignmentGeometry alignment;
@@ -102,11 +108,26 @@ class FamilyPageStackState extends State<FamilyPageStack>
   /// The number of pages in the stack.
   int get pageCount => _activeEntries.length;
 
-  /// Pushes [page] on top of the stack.
+  /// Pushes [page] into this stack's frame, or with [FamilyPushStyle.stacked]
+  /// as a new sheet on top.
   ///
   /// The returned future completes with the result passed to [popPage] when
-  /// this page is popped.
-  Future<R?> pushPage<R extends Object?>(Widget page) {
+  /// this page is popped, or that its sheet is closed with.
+  Future<R?> pushPage<R extends Object?>(
+    Widget page, {
+    FamilyPushStyle style = FamilyPushStyle.frame,
+  }) {
+    if (style == FamilyPushStyle.stacked) {
+      final host = FamilyStackHostScope.maybeOf(context);
+      assert(
+        host != null,
+        'FamilyPushStyle.stacked needs a host such as FamilyModalSheet.show; '
+        'this stack has none, so the page is pushed into its frame.',
+      );
+      if (host != null) {
+        return host.pushStacked(page).then((value) => value as R?);
+      }
+    }
     _removeLeavingEntries();
     final entry = _PageEntry(page: page, controller: _createController(0));
     setState(() => _entries.add(entry));
@@ -140,7 +161,13 @@ class FamilyPageStackState extends State<FamilyPageStack>
   void popPage<R extends Object?>([R? result]) {
     final active = _activeEntries.toList();
     if (active.length <= 1) {
-      Navigator.of(context).pop(result);
+      // The first page closes this stack's sheet, which may be one of several.
+      final host = FamilyStackHostScope.maybeOf(context);
+      if (host != null) {
+        host.closeSheetOf(this, result);
+      } else {
+        Navigator.of(context).pop(result);
+      }
       return;
     }
     _popTop(active.last, result);
@@ -161,10 +188,8 @@ class FamilyPageStackState extends State<FamilyPageStack>
   }
 
   void _popTop(_PageEntry entry, Object? result) {
-    entry
-      ..isLeaving = true
-      ..result.complete(result);
-    setState(() {});
+    setState(() => entry.isLeaving = true);
+    entry.result.complete(result);
     entry.controller
         .animateWithMotion(_motion, target: 0)
         .whenCompleteOrCancel(() {
@@ -235,9 +260,10 @@ class FamilyPageStackState extends State<FamilyPageStack>
     final sizeProgress = count > 1 ? top.controller.value : 1.0;
 
     return PopScope(
-      canPop: !canPopPage,
+      canPop: !widget.handlesBack || !canPopPage,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && (widget.canUserPop?.call() ?? true)) popPage();
+        if (didPop || !widget.handlesBack || !canPopPage) return;
+        if (widget.canUserPop?.call() ?? true) popPage();
       },
       child: PageStackLayout(
         fromIndex: count > 1 ? count - 2 : count - 1,

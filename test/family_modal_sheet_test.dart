@@ -812,7 +812,7 @@ void main() {
       expect(floatingRect(tester).top, 284);
     });
 
-    testWidgets('slides up just enough for a tall page, and stays', (
+    testWidgets('slides up just enough for a tall page, and comes back', (
       tester,
     ) async {
       final stack = await openFloatingAt(tester);
@@ -824,20 +824,55 @@ void main() {
 
       stack.popPage();
       await tester.pumpAndSettle();
-      expect(floatingRect(tester).top, 144);
+      expect(floatingRect(tester).top, 284);
+    });
+
+    testWidgets('settles back to the middle as it gets shorter', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app(tester, size: const Size(1024, 768)));
+      FamilyModalSheet.show<void>(
+        context: hostContext,
+        presentation: const FamilyPresentationStyle.sheet(
+          placement: FamilySheetPlacement.floating(),
+        ),
+        surfaceBuilder: (_, child) => child,
+        builder: (_) => const SizedBox(height: 700, child: Text('tall')),
+      );
+      await tester.pumpAndSettle();
+      expect(floatingRect(tester).top, 34);
+
+      FamilyModalSheet.of(tester.element(find.text('tall')))
+          .pushPage(const SizedBox(height: 200, child: Text('short')));
+      await tester.pumpAndSettle();
+      expect(floatingRect(tester).top, 284, reason: 'centred, not stuck up');
     });
 
     testWidgets('re-centres when the width changes', (tester) async {
       final stack = await openFloatingAt(tester);
-      stack.pushPage(const SizedBox(height: 600, child: Text('tall')));
+      stack.pushPage(const SizedBox(height: 400, child: Text('second')));
       await tester.pumpAndSettle();
-      stack.popPage();
-      await tester.pumpAndSettle();
-      expect(floatingRect(tester).top, 144);
+      expect(floatingRect(tester).top, 284, reason: 'grew downward');
 
       tester.view.physicalSize = const Size(1000, 768);
       await tester.pumpAndSettle();
-      expect(floatingRect(tester).top, 284);
+      expect(floatingRect(tester).top, 184);
+    });
+
+    testWidgets('keeps its top edge after the window only gets taller', (
+      tester,
+    ) async {
+      final stack = await openFloatingAt(tester);
+
+      // 868 tall leaves an 820-tall area, so the 200-tall sheet centres at
+      // 24 + 310.
+      tester.view.physicalSize = const Size(1024, 868);
+      await tester.pumpAndSettle();
+      expect(floatingRect(tester).top, 334);
+
+      stack.pushPage(const SizedBox(height: 400, child: Text('second')));
+      await tester.pumpAndSettle();
+      expect(floatingRect(tester).top, 334, reason: 'grew downward');
     });
 
     testWidgets('a centre anchor grows around the middle', (tester) async {
