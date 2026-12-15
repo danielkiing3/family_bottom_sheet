@@ -1,7 +1,16 @@
 # Changelog
 
-## Unreleased
+## 1.1.0-dev.1
 
+A pre-release of 1.1.0, for testing stacked sheets before they're final. The new API may still change between dev versions. Nothing in 1.0.0 changes.
+
+- Stacked sheets. `pushPage(page, style: FamilyPushStyle.stacked)` opens `page` as a new sheet on top of the current one, which stays visible behind it, slightly smaller and darker. Each sheet keeps its own pages and state, and frame and stacked pushes mix in one history. The future completes with what that sheet is closed with, and `popPage(result)` on its first page closes just that sheet.
+- Dragging the front sheet down, or going back from its first page, closes only that sheet.
+- New `FamilyStackStyle` (`stackStyle` on `show` and `FamilySheetThemeData`) sets how many sheets stay visible behind the front one, how far they peek above it, and how much each level shrinks and dims. Older sheets fade out but keep their state.
+- New `FamilyBarrierDismiss` (`barrierDismiss` on `show` and `FamilySheetThemeData`). Tapping outside closes only the front sheet by default, or every sheet with `FamilyBarrierDismiss.all`.
+- A sheet behind that's taller than the one in front tucks in behind it, and grows back when it's in front again.
+- Stacks work docked, floating and adaptive, and switching presentation keeps every sheet's state. `canUserDismiss` blocks closing for the whole stack.
+- New `FamilyStackHost` and `FamilyStackHostScope`, for hosting stacked sheets in your own container.
 - A floating sheet with `FamilyAnchor.top` (the default) no longer stays stuck high after a tall page. It still keeps its top edge still as it grows, but it never rests above the middle, so it settles back there as it gets shorter. `FamilyAnchor.bottom` does the same from below.
 
 ## 1.0.0

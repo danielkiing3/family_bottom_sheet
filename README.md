@@ -23,6 +23,12 @@ This library started as a clone of the dynamic tray system in the [Family](https
 flutter pub add family_bottom_sheet
 ```
 
+Stacked sheets are in pre-release. To try them, ask for the dev version explicitly, since a plain `pub add` stays on 1.0.0:
+
+```bash
+flutter pub add family_bottom_sheet:^1.1.0-dev.1
+```
+
 Coming from 0.x? See [Migrating from 0.x](#migrating-from-0x). Feedback is welcome in [issues](https://github.com/danielkiing3/family_bottom_sheet/issues).
 
 ## Demo
@@ -122,6 +128,34 @@ final colour = await FamilyModalSheet.of(context).pushPage<Color>(const ColourPi
 FamilyModalSheet.of(context).popPage(Colors.teal);
 ```
 
+### Stacked sheets
+
+`pushPage` adds a page inside the current sheet by default. With `FamilyPushStyle.stacked` it opens a new sheet on top instead, and the current one stays visible behind it, slightly smaller and darker:
+
+```dart
+final contact = await FamilyModalSheet.of(context).pushPage<Contact>(
+  const ContactPicker(),
+  style: FamilyPushStyle.stacked,
+);
+```
+
+Each sheet has its own pages and keeps its state. Inside the new sheet, `pushPage`, `popPage` and the rest work on that sheet, and `popPage(result)` on its first page closes it and completes the future. Dragging the front sheet down or going back closes only that sheet. Tapping outside closes the front sheet, or every sheet with `barrierDismiss: FamilyBarrierDismiss.all`.
+
+`stackStyle` sets how the sheets behind look:
+
+```dart
+FamilyModalSheet.show(
+  context: context,
+  stackStyle: const FamilyStackStyle(
+    maxVisibleBehind: 2, // older sheets fade out, but keep their state
+    peek: 16,            // how far each sheet behind shows above the next
+    scaleStep: 0.05,     // how much smaller each level behind gets
+    dimStep: 0.06,       // how much darker each level behind gets
+  ),
+  builder: (_) => const FirstPage(),
+);
+```
+
 ### Docked, floating or adaptive
 
 ```dart
@@ -216,10 +250,11 @@ Return the same widget shape every time, so the page keeps its state.
 - `surfaceBuilder`: your surface around the pages.
 - `pageTransitionBuilder`, `pageMotion`: how pages animate, and how the sheet resizes between them.
 - `barrierColor`, `barrierLabel`, `isDismissible`: the barrier behind, and whether tapping it closes the sheet.
+- `stackStyle`, `barrierDismiss`: how stacked sheets look behind the front one, and whether tapping outside closes the front sheet or all of them.
 - `useRootNavigator`: whether to show the sheet over every nested navigator. Defaults to false.
 - `routeSettings`, `anchorPoint`, `semanticsLabel`.
 
-`presentation`, `surfaceBuilder`, `pageTransitionBuilder`, `pageMotion`, `barrierColor` and `isDismissible` can also be set in `FamilySheetThemeData`.
+`presentation`, `surfaceBuilder`, `pageTransitionBuilder`, `pageMotion`, `barrierColor`, `isDismissible`, `stackStyle` and `barrierDismiss` can also be set in `FamilySheetThemeData`.
 
 ### Motion
 
