@@ -23,13 +23,7 @@ This library started as a clone of the dynamic tray system in the [Family](https
 flutter pub add family_bottom_sheet
 ```
 
-1.0 is in pre-release. To try it, ask for the dev version explicitly; a plain `pub add` stays on 0.1.0:
-
-```bash
-flutter pub add family_bottom_sheet:^1.0.0-dev.2
-```
-
-The API may still change between dev versions. Feedback is welcome in [issues](https://github.com/danielkiing3/family_bottom_sheet/issues).
+Coming from 0.x? See [Migrating from 0.x](#migrating-from-0x). Feedback is welcome in [issues](https://github.com/danielkiing3/family_bottom_sheet/issues).
 
 ## Demo
 
