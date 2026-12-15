@@ -83,7 +83,6 @@ class _HelpSupportButton extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // -- Icon
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Container(
@@ -96,15 +95,11 @@ class _HelpSupportButton extends StatelessWidget {
                   child: Icon(icon, size: 26, color: Colors.white),
                 ),
               ),
-
               const SizedBox(width: 12),
-
-              // --Content
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // -- Title
                     Text(
                       title,
                       style: context.textStyles.labelLarge,
@@ -113,7 +108,6 @@ class _HelpSupportButton extends StatelessWidget {
                     ),
                     // const SizedBox(height: 2),
 
-                    // -- Subtitle
                     Text(
                       subtitle,
                       style: context.textStyles.bodyLarge.copyWith(

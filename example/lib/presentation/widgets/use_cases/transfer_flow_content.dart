@@ -101,8 +101,9 @@ class _StepLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Text(
-        '${stack.pageCount} page(s) in the stack · '
-        '${stack.canPopPage ? 'back pops a page' : 'back closes the sheet'}',
+        '${stack.pageCount} ${stack.pageCount == 1 ? 'page' : 'pages'} in '
+        'the stack, so back '
+        '${stack.canPopPage ? 'pops a page' : 'closes the sheet'}',
         style: context.textStyles.labelSmall.copyWith(
           color: context.colors.textWeak,
         ),

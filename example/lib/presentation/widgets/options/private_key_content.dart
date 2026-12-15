@@ -33,8 +33,6 @@ class PrivateKeyContent extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-
-            // -- Private Key header
             Text(
               'Private Key',
               style: context.textStyles.heading.copyWith(
@@ -43,8 +41,6 @@ class PrivateKeyContent extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-
-            // -- Text Content
             Text(
               'Your Private key is the key used to back up your wallet. Keep it secret and secure at all times.',
               style: context.textStyles.labelLarge.copyWith(
@@ -52,12 +48,8 @@ class PrivateKeyContent extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-
-            // -- Divider
             Divider(),
             const SizedBox(height: 20),
-
-            // -- Info row
             const PrivakeKeyModalInfoCard(
               icon: IconsaxPlusLinear.security_safe,
               text: 'Keep your private key safe',
@@ -70,8 +62,6 @@ class PrivateKeyContent extends StatelessWidget {
               icon: IconsaxPlusLinear.danger,
               text: 'If you lose it we can\'t recover',
             ),
-
-            // --Buttons
             SizedBox(height: 10),
             Row(
               children: [
