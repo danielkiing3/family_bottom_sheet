@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A floating sheet with `FamilyAnchor.top` (the default) no longer stays stuck high after a tall page. It still keeps its top edge still as it grows, but it never rests above the middle, so it settles back there as it gets shorter. `FamilyAnchor.bottom` does the same from below.
+
 ## 1.0.0
 
 The first stable release of the rewrite. It contains everything in 1.0.0-dev.1 and 1.0.0-dev.2 below, with no changes since dev.2. Coming from 0.x? See "Migrating from 0.x" in the README.
