@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0
+
+The first stable release of the rewrite. It contains everything in 1.0.0-dev.1 and 1.0.0-dev.2 below, with no changes since dev.2. Coming from 0.x? See "Migrating from 0.x" in the README.
+
 ## 1.0.0-dev.2
 
 - Fixed a second tap closing the sheet while another finger was held on it. A touch with no movement started a user gesture on the route, so the route ignored the next pointer and it reached the barrier. A drag now only starts a user gesture once it moves the sheet.
